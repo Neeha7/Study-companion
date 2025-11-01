@@ -1,0 +1,45 @@
+from transformers import pipeline, AutoTokenizer, AutoModelForSeq2SeqLM
+import torch
+
+# --- Load models ---
+print("Loading models, please wait...")
+summarizer = pipeline("summarization", model="facebook/bart-large-cnn")
+tokenizer = AutoTokenizer.from_pretrained("google/flan-t5-small")
+model = AutoModelForSeq2SeqLM.from_pretrained("google/flan-t5-small")
+print("Models loaded successfully!\n")
+
+def summarize_text(text):
+    result = summarizer(text, max_length=130, min_length=30, do_sample=False)
+    return result[0]['summary_text']
+
+def explain_text(text):
+    prompt = f"Explain the following in simple terms:\n{text}"
+    inputs = tokenizer(prompt, return_tensors="pt")
+    outputs = model.generate(**inputs, max_length=150)
+    return tokenizer.decode(outputs[0], skip_special_tokens=True)
+
+def generate_quiz(text):
+    prompt = f"Generate 3 multiple choice questions (A-D) and their correct answers based on this:\n{text}"
+    inputs = tokenizer(prompt, return_tensors="pt")
+    outputs = model.generate(**inputs, max_length=256)
+    return tokenizer.decode(outputs[0], skip_special_tokens=True)
+
+# --- Main menu ---
+if __name__ == "__main__":
+    print("🧠 Welcome to AI Study Companion!\n")
+    text = input("📘 Enter your study material or notes:\n> ")
+
+    print("\nSelect an option:")
+    print("1. Summarize the text")
+    print("2. Explain in simple terms")
+    print("3. Generate quiz questions")
+    choice = input("\nEnter choice (1/2/3): ")
+
+    if choice == "1":
+        print("\n🔹 Summary:\n", summarize_text(text))
+    elif choice == "2":
+        print("\n🔹 Explanation:\n", explain_text(text))
+    elif choice == "3":
+        print("\n🔹 Quiz:\n", generate_quiz(text))
+    else:
+        print("❌ Invalid choice!")
